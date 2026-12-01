@@ -1,0 +1,15 @@
+{#- A section's page, e.g. /projects/: a heading and a plain list. -#}
+{% extends "base.html" %}
+{% block title %}{{ section.name }} | {{ site.title }}{% endblock %}
+{% block main %}
+<h1>{{ section.name }}</h1>
+<ul class="list">
+    {%- for page in section.pages %}
+    <li>
+        <a href="{{ page.url }}">{{ page.title }}</a>{% if page.meta %} <span class="date">{{ page.meta }}</span>{% endif %}
+        {%- if page.subtitle %}<br><span class="note">{{ page.subtitle }}</span>
+        {%- elif page.summary %}<br><span class="note">{{ page.summary }}</span>{% endif %}
+    </li>
+    {%- endfor %}
+</ul>
+{% endblock %}

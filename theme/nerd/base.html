@@ -1,0 +1,38 @@
+{#- nerd theme: a dead-simple personal page, the kind someone hand-writes in an afternoon.
+    One narrow column, Verdana, beige page, orange stripe. No JavaScript, no web fonts.
+    Blocks: title, description, main. -#}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{{ site.title }}{% endblock %}</title>
+    <meta name="description" content="{% block description %}{{ site.description }}{% endblock %}">
+    <meta name="author" content="{{ site.title }}">
+    {%- if canonical %}
+    <link rel="canonical" href="{{ site.url }}{{ canonical }}">
+    {%- endif %}
+    <meta name="theme-color" content="#ff6600">
+    <link rel="stylesheet" href="/style.css?v={{ css_version }}">
+</head>
+<body>
+<div class="page">
+    <nav class="nav">
+        <a href="/">home</a>
+        {%- for item in site.menu if item.section is defined %}
+        &middot; <a href="/{{ item.section }}/"{% if active_url == "/" ~ item.section ~ "/" %} class="here"{% endif %}>{{ item.name | lower }}</a>
+        {%- endfor %}
+        &middot; <a href="/resume/">resume</a>
+    </nav>
+
+{% block main %}{% endblock %}
+
+    <footer class="foot">
+        {%- for s in site.social %}
+        <a href="{{ s.url }}" rel="noopener noreferrer me">{{ s.name | lower }}</a> &middot;
+        {%- endfor %}
+        &copy; {{ year }} {{ site.title }}
+    </footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{#- GitHub Pages serves /404.html for any missing URL. -#}
+{% extends "base.html" %}
+{% block title %}404 | {{ site.title }}{% endblock %}
+{% block body_class %}not-found-page{% endblock %}
+{% block side_word %}Lost{% endblock %}
+{% block back_url %}/{% endblock %}
+{% block hint %}Page not found{% endblock %}
+{% block main %}
+<div class="not-found">
+    <div class="not-found-code slash-title"><span>404</span></div>
+    <p>Looking for my resume? <a href="/resume/" data-select data-hint="Grab the PDF">It's here</a>.</p>
+    <p><a href="/" data-select data-hint="Back to the menu">Back to the menu</a></p>
+</div>
+{% endblock %}

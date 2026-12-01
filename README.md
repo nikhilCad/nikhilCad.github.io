@@ -10,8 +10,8 @@ publishes `dist/` on every push to `master`.
 | `site.yml` | you | Name, profile blurb, social links, menu, redirects |
 | `content/<section>/*.md` | you **and** Notes' `DB/Resume/build.py` | One page each, served at `/<section>/<file-name>/` |
 | `files/` | you **and** Notes (resume PDF) | Copied into the site as-is: `files/images/x.png` is served at `/images/x.png` |
-| `theme/` | you | The look: HTML templates (`*.html`) and `style.css` |
-| `build.py` | you | The generator, about 300 lines |
+| `theme/<name>/` | you | One folder per look: HTML templates (`*.html`) and `style.css`. `theme:` in `site.yml` picks the default, served at `/`; every other theme is also built, at `/themes/<name>/`, with a "Theme" picker in the bottom-left corner of every page |
+| `build.py` | you | The generator, about 400 lines |
 | `dist/` | **generated** | Build output. Gitignored, wiped on every build. Never edit it |
 
 Notes' resume build writes to `files/Nikhil_Kadiyan_Resume.pdf`, to
@@ -23,8 +23,9 @@ Notes' resume build writes to `files/Nikhil_Kadiyan_Resume.pdf`, to
 ```
 python3 -m venv .venv && ./.venv/bin/pip install -r requirements.txt   # once
 
-./.venv/bin/python build.py            # build into dist/
-./.venv/bin/python build.py --serve    # preview at http://localhost:1313, rebuilds on save
+make run                               # preview at http://localhost:1313, rebuilds on save
+make run THEME=classic                 # same, with another theme as the default at /
+./.venv/bin/python build.py            # just build into dist/
 ```
 
 ## New page

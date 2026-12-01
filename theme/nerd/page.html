@@ -1,0 +1,27 @@
+{#- A single page: title, one grey line, then the text. -#}
+{% extends "base.html" %}
+{% block title %}{{ page.title }} | {{ site.title }}{% endblock %}
+{% block description %}{{ page.description or page.summary or site.description }}{% endblock %}
+{% block main %}
+<h1>{{ page.title }}</h1>
+<p class="meta">
+    {%- set bits = [] %}
+    {%- if page.description %}{% set _ = bits.append(page.description) %}{% endif %}
+    {%- if page.meta %}{% set _ = bits.append(page.meta) %}{% endif %}
+    {%- if page.tags %}{% set _ = bits.append(page.tags | join(", ")) %}{% endif %}
+    {{ bits | join(" · ") }}
+</p>
+
+<div class="text">
+    {%- if page.cover %}
+    <img class="cover" src="{{ page.cover }}" alt="{{ page.cover_alt }}">
+    {%- endif %}
+    {{ page.html | safe }}
+</div>
+
+<p class="pager">
+    {%- if page.prev %}&larr; <a href="{{ page.prev.url }}">{{ page.prev.title }}</a>{% endif %}
+    {%- if page.prev and page.next %}<br>{% endif %}
+    {%- if page.next %}&rarr; <a href="{{ page.next.url }}">{{ page.next.title }}</a>{% endif %}
+</p>
+{% endblock %}

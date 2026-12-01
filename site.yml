@@ -5,7 +5,7 @@ title: Nikhil Kadiyan               # browser tab title
 logo_text: Nikhil Kadiyan           # text at the top-left of every page, links to /
 description: Nikhil Kadiyan - software engineer. Experience, projects and blog.
 date_format: "%B %-d, %Y"          # Python strftime, e.g. "April 4, 2024"
-theme: deepsea                     # folder in theme/ to build with: deepsea (game menu) or classic (old PaperMod look)
+theme: deepsea-dark                # folder in theme/ to build with: deepsea-dark, deepsea (bright game menu) or classic (old PaperMod look)
 
 # Home page
 profile:

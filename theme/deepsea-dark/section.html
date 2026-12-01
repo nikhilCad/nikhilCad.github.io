@@ -1,0 +1,38 @@
+{#- A section's list page, e.g. /projects/: one card per page in content/<section>/. -#}
+{% extends "base.html" %}
+{% block title %}{{ section.name }} | {{ site.title }}{% endblock %}
+{% block body_class %}section{% endblock %}
+{% block side_word %}{{ section.name }}{% endblock %}
+{% block back_url %}/{% endblock %}
+{% block hint %}{{ section.name }}{% endblock %}
+{% block main %}
+<header class="page-header">
+    <div class="breadcrumbs"><a href="/">Home</a></div>
+    <h1 class="slash-title"><span>{{ section.name }}</span></h1>
+</header>
+
+<div class="entries">
+{%- for page in section.pages %}
+<a class="post-entry" href="{{ page.url }}" data-select data-hint="{{ page.title }}" style="--i: {{ loop.index0 }}">
+    {%- if page.cover %}
+    <figure class="entry-cover">
+        <img loading="lazy" src="{{ page.cover }}" alt="{{ page.cover_alt }}">
+    </figure>
+    {%- endif %}
+    <div class="entry-body">
+        <span class="entry-num">{{ "%02d" | format(loop.index) }}</span>
+        <h2 class="entry-title">{{ page.title }}</h2>
+        {%- if page.subtitle %}
+        <p class="entry-content">{{ page.subtitle }}</p>
+        {%- endif %}
+        {%- if page.summary %}
+        <p class="entry-content">{{ page.summary }}</p>
+        {%- endif %}
+        {%- if page.meta %}
+        <div class="entry-footer">{{ page.meta }}</div>
+        {%- endif %}
+    </div>
+</a>
+{%- endfor %}
+</div>
+{% endblock %}

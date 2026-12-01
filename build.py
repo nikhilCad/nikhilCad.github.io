@@ -3,13 +3,15 @@
 
     python build.py            # build the site into dist/
     python build.py --serve    # build, serve on http://localhost:1313, rebuild on save
+    python build.py --theme classic   # use another theme without editing site.yml
 
 Inputs (all hand-edited or written by Notes' resume build):
     site.yml     site settings: name, profile, social links, menu, redirects
     content/     one folder per section; each .md file becomes /<section>/<file-name>/
     files/       copied into the site as-is (images, resume PDF, ...)
-    theme/<name>/  one folder per theme (Jinja2 templates + style.css);
-                   `theme:` in site.yml picks the live one
+    theme/<name>/  one folder per theme (Jinja2 templates + style.css). Every theme is
+                   built: the one named by `theme:` in site.yml at /, the rest at
+                   /themes/<name>/, with a picker on each page to switch between them
 
 Output (generated, gitignored, deleted and recreated on every build):
     dist/
@@ -231,14 +233,55 @@ def write(rel_path, text):
     out.write_text(text, encoding="utf-8")
 
 
-def build():
-    started = time.time()
-    site = yaml.safe_load((ROOT / "site.yml").read_text(encoding="utf-8"))
-    theme = THEMES / site["theme"]
-    if not (theme / "base.html").is_file():
-        available = ", ".join(sorted(d.name for d in THEMES.iterdir() if d.is_dir()))
-        sys.exit(f"error: theme {site['theme']!r} not found in theme/ (available: {available})")
-    sections = load_sections(site)
+THEME_OVERRIDE = None  # set by --theme
+
+# Every theme is built. The one picked in site.yml lives at /, each other one at
+# /themes/<name>/. A small picker (below) links to the same page in each theme.
+LINK_ATTR_RE = re.compile(r'\b(href|src|data-back)="(/[^"]*)"')
+
+SWITCHER_CSS = """<style>
+._ts{position:fixed;left:12px;bottom:12px;z-index:9999;font:13px/1.4 system-ui,sans-serif}
+._ts summary{cursor:pointer;list-style:none;padding:5px 11px;border-radius:6px;color:#fff;
+  background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.25);user-select:none}
+._ts summary::-webkit-details-marker{display:none}
+._ts div{position:absolute;bottom:calc(100% + 6px);left:0;min-width:150px;white-space:nowrap;padding:6px;
+  border-radius:6px;background:rgba(10,12,20,.95);border:1px solid rgba(255,255,255,.2)}
+._ts a{display:block;padding:4px 8px;border-radius:4px;color:#dbe3f3;text-decoration:none}
+._ts a:hover{background:rgba(255,255,255,.12);color:#fff}
+._ts a[aria-current]{color:#fff;font-weight:700}
+</style>"""
+
+
+def theme_prefix(name, default):
+    return "" if name == default else f"/themes/{name}"
+
+
+def switcher_html(current, themes, default, path):
+    """The bottom-left 'Theme' picker; links go to `path` in every theme."""
+    links = "".join(
+        f'<a href="{theme_prefix(t, default)}{path}"{" aria-current=page" if t == current else ""}>'
+        f'{t}{" (default)" if t == default else ""}</a>'
+        for t in themes
+    )
+    return f'{SWITCHER_CSS}<details class="_ts"><summary>Theme: {current}</summary><div>{links}</div></details>'
+
+
+def build_theme(site, sections, name, themes, default):
+    """Render every page with one theme into dist/ (default) or dist/themes/<name>/."""
+    theme = THEMES / name
+    prefix = theme_prefix(name, default)
+    out_root = prefix.lstrip("/")
+    redirect_paths = {"/" + k.strip("/") + "/" for k in (site.get("redirects") or {})}
+
+    def localize(html_text):
+        # Point page links at this theme's copy; leave shared files and redirects alone.
+        def fix(m):
+            attr, url = m.groups()
+            path = url.split("?")[0].split("#")[0]
+            if url.startswith("//") or (FILES / path.lstrip("/")).is_file() or path in redirect_paths:
+                return m.group(0)
+            return f'{attr}="{prefix}{url}"'
+        return LINK_ATTR_RE.sub(fix, html_text) if prefix else html_text
 
     env = jinja2.Environment(
         loader=jinja2.FileSystemLoader(theme),
@@ -249,39 +292,59 @@ def build():
     )
     css = (theme / "style.css").read_text(encoding="utf-8")
     common = {
-        "site": site,
+        "site": {**site, "theme": name},
+        "sections": sections,  # every section + its pages, for templates that list everything
         "year": datetime.date.today().year,
         "css_version": hashlib.md5(css.encode()).hexdigest()[:8],  # busts browser cache when CSS changes
         "active_url": None,  # menu link to underline
         "canonical": None,
     }
 
-    def render(template, **ctx):
-        return env.get_template(template).render(**{**common, **ctx})
+    def page(path, template, **ctx):
+        """Render `template` as the page at site path `path` (e.g. "/blog/x/")."""
+        html_text = localize(env.get_template(template).render(**{**common, **ctx}))
+        if len(themes) > 1:
+            html_text = html_text.replace("</body>", switcher_html(name, themes, default, path) + "\n</body>", 1)
+        rel = "404.html" if path == "/404.html" else f"{path.strip('/')}/index.html".lstrip("/")
+        write(f"{out_root}/{rel}".lstrip("/"), html_text)
+
+    write(f"{out_root}/style.css".lstrip("/"), css)
+    page("/", "home.html", canonical="/", active_url="/")
+    for section in sections:
+        url = f"/{section['slug']}/"
+        page(url, "section.html", section=section, active_url=url, canonical=url)
+        for p in section["pages"]:
+            page(p["url"], "page.html", page=p, section=section, active_url=url, canonical=p["url"])
+    if not prefix:
+        page("/404.html", "404.html")  # GitHub Pages only uses the root 404.html
+    return env, common
+
+
+def build():
+    started = time.time()
+    site = yaml.safe_load((ROOT / "site.yml").read_text(encoding="utf-8"))
+    if THEME_OVERRIDE:
+        site["theme"] = THEME_OVERRIDE
+    themes = sorted(d.name for d in THEMES.iterdir() if (d / "base.html").is_file())
+    default = site["theme"]
+    if default not in themes:
+        sys.exit(f"error: theme {default!r} not found in theme/ (available: {', '.join(themes)})")
+    themes = [default] + [t for t in themes if t != default]
+    sections = load_sections(site)
 
     if DIST.exists():
         shutil.rmtree(DIST)
     shutil.copytree(FILES, DIST)  # files/ first, so generated pages win on any clash
-    write("style.css", css)
 
-    urls = ["/"]
-    write("index.html", render("home.html", canonical="/", active_url="/"))
-    for section in sections:
-        url = f"/{section['slug']}/"
-        urls.append(url)
-        write(f"{section['slug']}/index.html",
-              render("section.html", section=section, active_url=f"/{section['slug']}/", canonical=url))
-        for page in section["pages"]:
-            urls.append(page["url"])
-            write(f"{page['url'].strip('/')}/index.html",
-                  render("page.html", page=page, section=section,
-                         active_url=f"/{section['slug']}/", canonical=page["url"]))
-    write("404.html", render("404.html"))
+    for name in themes:
+        env, common = build_theme(site, sections, name, themes, default)
+        if name == default:
+            for src, dest in (site.get("redirects") or {}).items():
+                to_abs = dest if "://" in dest else site["url"] + dest
+                write(f"{src.strip('/')}/index.html",
+                      env.get_template("redirect.html").render(**common, to=dest, to_abs=to_abs))
 
-    for src, dest in (site.get("redirects") or {}).items():
-        to_abs = dest if "://" in dest else site["url"] + dest
-        write(f"{src.strip('/')}/index.html", render("redirect.html", to=dest, to_abs=to_abs))
-
+    urls = ["/"] + [u for s in sections for u in [f"/{s['slug']}/"] + [p["url"] for p in s["pages"]]]
     write("sitemap.xml",
           '<?xml version="1.0" encoding="utf-8"?>\n'
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
@@ -291,7 +354,9 @@ def build():
     write(".nojekyll", "")  # tell GitHub Pages not to run Jekyll on the output
 
     n_pages = sum(len(s["pages"]) for s in sections)
-    print(f"built {n_pages} pages ({site['theme']} theme) -> {DIST.relative_to(ROOT)}/ in {time.time() - started:.2f}s")
+    others = ", ".join(themes[1:]) or "none"
+    print(f"built {n_pages} pages x {len(themes)} themes (default {default}; also {others}) "
+          f"-> {DIST.relative_to(ROOT)}/ in {time.time() - started:.2f}s")
 
 
 # --------------------------------------------------------------------------
@@ -332,7 +397,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--serve", action="store_true", help="serve dist/ locally and rebuild on changes")
     parser.add_argument("--port", type=int, default=1313)
+    parser.add_argument("--theme", help="theme folder to use instead of the one in site.yml")
     args = parser.parse_args()
+    THEME_OVERRIDE = args.theme
     build()
     if args.serve:
         serve(args.port)
