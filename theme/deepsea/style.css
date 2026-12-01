@@ -40,7 +40,15 @@
 /* ===== 2. base ===== */
 *, *::before, *::after { box-sizing: border-box; }
 
-html { scroll-padding-top: 24px; background: var(--sea-deep); overflow-x: clip; }
+html {
+    scroll-padding-top: 24px;
+    overflow-x: clip;
+    background:
+        radial-gradient(120% 60% at 70% -10%, rgba(140, 235, 255, 0.55), transparent 60%),
+        linear-gradient(180deg, var(--sea-top) 0%, var(--sea-mid) 32%, var(--sea-low) 68%, var(--sea-deep) 100%);
+    background-color: var(--sea-deep);
+    background-attachment: fixed;
+}
 
 body {
     margin: 0;
@@ -51,11 +59,6 @@ body {
     font-size: 18px;
     line-height: 1.7;
     color: var(--text);
-    background:
-        radial-gradient(120% 60% at 70% -10%, rgba(140, 235, 255, 0.55), transparent 60%),
-        linear-gradient(180deg, var(--sea-top) 0%, var(--sea-mid) 32%, var(--sea-low) 68%, var(--sea-deep) 100%);
-    background-color: var(--sea-low);
-    background-attachment: fixed;
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
 }
@@ -357,9 +360,14 @@ img { max-width: 100%; display: block; }
 }
 .who-about {
     margin: 0;
-    font-size: 16px;
-    line-height: 1.6;
-    color: var(--text);
+    font-family: var(--display);
+    font-weight: 600;
+    font-style: italic;
+    font-size: 22px;
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+    color: var(--white);
+    text-shadow: 2px 2px 0 rgba(4, 8, 31, 0.6);
 }
 
 /* Centre: the big slanted command menu */
@@ -776,18 +784,11 @@ img { max-width: 100%; display: block; }
 
 
 /* ===== 8. hint bar, footer, 404, back-to-top ===== */
-/* Dark fade along the bottom so the hint bar never sits on top of readable text. */
-body::after {
-    content: "";
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 170px;
-    z-index: 2;
-    background: linear-gradient(180deg, transparent, rgba(5, 15, 92, 0.75) 45%, rgba(5, 15, 92, 0.95));
-    pointer-events: none;
-}
+/* Off the home page, the hint bar only shows when the screen is wide enough
+   for it to sit beside the content column instead of on top of it. */
+body:not(.home) .hint-bar { display: none; }
+@media (min-width: 1560px) { body:not(.home) .hint-bar { display: block; } }
+
 .hint-bar {
     position: fixed;
     right: 40px;
@@ -913,7 +914,7 @@ body::after {
 }
 
 @media (max-width: 900px) {
-    .side-word, .hint-bar, body::after { display: none; }
+    .side-word, .hint-bar { display: none !important; }
     .nav { padding: 18px 16px 0; }
     .main { padding: 24px 16px 80px; }
     .footer { padding: 0 16px 20px; }
