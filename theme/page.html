@@ -1,0 +1,62 @@
+{#- A single markdown page, e.g. /projects/pyrager/. -#}
+{% extends "base.html" %}
+{% block title %}{{ page.title }} | {{ site.title }}{% endblock %}
+{% block description %}{{ page.description or page.summary or site.description }}{% endblock %}
+{% block main %}
+<article class="post-single">
+    <header class="post-header">
+        <div class="breadcrumbs"><a href="/">Home</a>&nbsp;»&nbsp;<a href="/{{ section.slug }}/">{{ section.name }}</a></div>
+        <h1 class="post-title">{{ page.title }}</h1>
+        {%- if page.description %}
+        <div class="post-description">{{ page.description }}</div>
+        {%- endif %}
+        {%- if page.meta %}
+        <div class="post-meta">{{ page.meta }}</div>
+        {%- endif %}
+    </header>
+
+    {%- if page.cover %}
+    <figure class="entry-cover">
+        <img loading="eager" src="{{ page.cover }}" alt="{{ page.cover_alt }}">
+        {%- if page.cover_caption %}<p>{{ page.cover_caption }}</p>{% endif %}
+    </figure>
+    {%- endif %}
+
+    {%- if page.toc %}
+    <div class="toc">
+        <details>
+            <summary accesskey="c" title="(Alt + C)"><span class="details">Table of Contents</span></summary>
+            <div class="inner">{{ page.toc | safe }}</div>
+        </details>
+    </div>
+    {%- endif %}
+
+    <div class="post-content">
+        {{ page.html | safe }}
+    </div>
+
+    <footer class="post-footer">
+        {%- if page.tags %}
+        <ul class="post-tags">
+            {%- for tag in page.tags %}
+            <li><span>{{ tag }}</span></li>
+            {%- endfor %}
+        </ul>
+        {%- endif %}
+        {%- if page.prev or page.next %}
+        <nav class="paginav">
+            {%- if page.prev %}
+            <a class="prev" href="{{ page.prev.url }}">
+                <span class="title">« Prev</span><br><span>{{ page.prev.title }}</span>
+            </a>
+            {%- endif %}
+            {%- if page.next %}
+            <a class="next" href="{{ page.next.url }}">
+                <span class="title">Next »</span><br><span>{{ page.next.title }}</span>
+            </a>
+            {%- endif %}
+        </nav>
+        {%- endif %}
+    </footer>
+</article>
+{% endblock %}

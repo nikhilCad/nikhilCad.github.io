@@ -1,0 +1,31 @@
+{#- The home page: profile card. Settings come from `profile` and `social` in site.yml. -#}
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% block body_class %}list{% endblock %}
+{% block main %}
+<div class="profile">
+    <div class="profile_inner">
+        {%- set p = site.profile %}
+        <img draggable="false" src="{{ p.image }}" alt="{{ p.title }}" title="{{ p.title }}"
+            height="{{ p.image_size }}" width="{{ p.image_size }}" />
+        <h1>{{ p.title }}</h1>
+        <span>{{ p.subtitle }}</span>
+        <div class="social-icons">
+            {%- for s in site.social %}
+            <a href="{{ s.url }}" target="_blank" rel="noopener noreferrer me" title="{{ s.icon | title }}">
+                {{ icon(s.icon) }}
+            </a>
+            {%- endfor %}
+        </div>
+        {%- if p.buttons %}
+        <div class="buttons">
+            {%- for b in p.buttons %}
+            <a class="button" href="{{ b.url }}" rel="noopener" title="{{ b.name }}">
+                <span class="button-inner">{{ b.name }}</span>
+            </a>
+            {%- endfor %}
+        </div>
+        {%- endif %}
+    </div>
+</div>
+{% endblock %}

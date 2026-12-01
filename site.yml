@@ -1,0 +1,48 @@
+# Site-wide settings, read by build.py. (Replaces Hugo's config.yml.)
+
+url: https://nikhilcad.github.io   # no trailing slash; used for sitemap + canonical links
+title: Nikhil Kadiyan               # browser tab title
+logo_text: Home                    # text at the top-left of every page, links to /
+description: Nikhil Kadiyan - software engineer. Experience, projects and blog.
+date_format: "%B %-d, %Y"          # Python strftime, e.g. "April 4, 2024"
+
+# Home page (profile card)
+profile:
+  title: Nikhil Kadiyan
+  subtitle: "Hi there, I am Nikhil Kadiyan. Currently working as an MTS 3 in Thoughtspot, working on creating cross-region multi tenant services, SSO support, Google workspace and Salesforce plugins for the product."
+  image: /images/self_portrait.jpeg  # square
+  image_size: 120
+  buttons:
+    - name: My Resume
+      url: /resume/
+
+# Icons under the profile. `icon` must be one of the SVGs in theme/icons.html.
+social:
+  - icon: github
+    url: https://github.com/nikhilcad
+  - icon: linkedin
+    url: https://www.linkedin.com/in/nikhil-kadiyan-3a044b1a0
+  - icon: codeforces
+    url: https://codeforces.com/profile/akatsumanoka
+  - icon: leetcode
+    url: https://leetcode.com/thisidusedbysomeone/
+  - icon: cv
+    url: /resume/
+
+# Top navigation. A `section` is a folder under content/ and gets a list page at /<section>/;
+# a `url` is just a link.
+menu:
+  - name: Home
+    url: /
+  - name: Experience
+    section: experience
+  - name: Projects
+    section: projects
+  - name: Blog
+    section: blog
+
+# Short links. Each one becomes a tiny page at <from>/index.html that forwards
+# the browser to <to>. Share the short link, not the target, so you can
+# change the target later without breaking anything already shared.
+redirects:
+  /resume/: /Nikhil_Kadiyan_Resume.pdf   # the PDF is files/Nikhil_Kadiyan_Resume.pdf (written by Notes)

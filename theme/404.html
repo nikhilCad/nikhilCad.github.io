@@ -1,0 +1,10 @@
+{#- GitHub Pages serves /404.html for any missing URL. -#}
+{% extends "base.html" %}
+{% block title %}404 | {{ site.title }}{% endblock %}
+{% block body_class %}list{% endblock %}
+{% block main %}
+<div class="not-found">
+    404
+    <p>Looking for my resume? <a href="/resume/">It's here</a>.</p>
+</div>
+{% endblock %}
