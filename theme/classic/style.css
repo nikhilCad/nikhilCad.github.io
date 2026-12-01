@@ -1210,3 +1210,45 @@ img.in-text {
         transform: none;
     }
 }
+
+
+/* ===== theme picker (next to the light/dark toggle) ===== */
+.logo-switches { position: relative; }
+.theme-pick { position: relative; align-self: center; margin-inline-start: 6px; }
+.theme-pick summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 2px 10px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    user-select: none;
+}
+.theme-pick summary::-webkit-details-marker { display: none; }
+.theme-pick summary:hover, .theme-pick[open] summary { color: var(--primary); }
+.theme-pick-list {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 10;
+    min-width: 160px;
+    padding: 6px;
+    background: var(--entry);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+}
+.theme-pick-list a {
+    display: block;
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--secondary);
+    white-space: nowrap;
+}
+.theme-pick-list a:hover { background: var(--code-bg); color: var(--primary); }
+.theme-pick-list a.current { color: var(--primary); font-weight: 600; }

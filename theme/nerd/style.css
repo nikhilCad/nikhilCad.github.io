@@ -82,6 +82,8 @@ h2 a { text-decoration: none; }
     color: var(--grey);
 }
 .foot a { color: var(--grey); }
+.foot .themes { margin-top: 6px; }
+.foot .themes b { color: var(--ink); font-weight: normal; }
 
 /* syntax colours: barely there */
 .chroma .k, .chroma .kd, .chroma .kn, .chroma .kr, .chroma .kt, .chroma .kc { font-weight: bold; }

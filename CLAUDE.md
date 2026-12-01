@@ -7,3 +7,7 @@
 ## Themes
 - Each theme is a self-contained folder `theme/<name>/` (templates + `style.css`); `theme:` in `site.yml` picks the live one.
 - A new look goes in a new `theme/<name>/` folder. Only edit the theme you were asked to work on; never modify or delete the others, they're kept for safe keeping.
+
+## Favicon
+- `files/favicon.svg` is the source, shared by every theme. After editing it, regenerate the `.ico`:
+  `magick -background none -density 600 files/favicon.svg -define icon:auto-resize=48,32,16 files/favicon.ico`

@@ -17,6 +17,8 @@
     <link rel="canonical" href="{{ site.url }}{{ canonical }}">
     {%- endif %}
     <meta name="theme-color" content="#0b2bbf">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,600;1,700;1,800;1,900&family=Barlow:ital,wght@0,400;0,600;1,400&display=swap">
@@ -43,6 +45,17 @@
             <li><a href="{{ href }}"{% if active_url == href %} class="active" aria-current="page"{% endif %}><span>{{ item.name }}</span></a></li>
             {%- endfor %}
         </ul>
+        {%- if themes %}
+        {#- Theme picker: `themes` comes from build.py (every theme, same page). #}
+        <details class="theme-pick" data-theme-picker>
+            <summary><span>Theme</span></summary>
+            <ul>
+                {%- for t in themes %}
+                <li><a href="{{ t.url }}"{% if t.current %} class="current" aria-current="true"{% endif %}><span>{{ t.name }}</span></a></li>
+                {%- endfor %}
+            </ul>
+        </details>
+        {%- endif %}
     </nav>
 </header>
 

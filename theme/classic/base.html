@@ -11,6 +11,8 @@
     <link rel="canonical" href="{{ site.url }}{{ canonical }}">
     {%- endif %}
     <meta name="theme-color" content="#2e2e33">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/style.css?v={{ css_version }}">
     <noscript>
         <style>
@@ -62,6 +64,17 @@
                         <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
                     </svg>
                 </button>
+                {%- if themes %}
+                {#- Theme picker: `themes` comes from build.py (every theme, same page). #}
+                <details class="theme-pick" data-theme-picker>
+                    <summary title="Switch theme">theme</summary>
+                    <div class="theme-pick-list">
+                        {%- for t in themes %}
+                        <a href="{{ t.url }}"{% if t.current %} class="current" aria-current="true"{% endif %}>{{ t.name }}</a>
+                        {%- endfor %}
+                    </div>
+                </details>
+                {%- endif %}
             </div>
         </div>
         <ul id="menu">

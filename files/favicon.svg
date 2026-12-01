@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Site icon: slanted black "NK" on an orange tile with a white slash. Letters are
+       shapes, not text, so it looks the same everywhere. favicon.ico is made from this. -->
+  <rect width="64" height="64" rx="12" fill="#ff6600"/>
+  <!-- white wedge with a light-orange tip -->
+  <polygon points="0,64 0,56 64,34 64,64" fill="#ffffff"/>
+  <polygon points="46,40 64,34 64,64 56,64" fill="#ffb27a" opacity="0.7"/>
+  <!-- NK, leaning right; thin white outline keeps the edges crisp on orange -->
+  <g transform="translate(7 0) skewX(-12)" fill="#04081f" stroke="#ffffff" stroke-width="1.5"
+     stroke-linejoin="round" paint-order="stroke">
+    <path d="M6 12 H15 L24 30 V12 H32 V52 H23 L14 34 V52 H6 Z"/>
+    <path d="M35 12 H44 V27 L51 12 H58 L49 31 L59 52 H50 L44 38 V52 H35 Z"/>
+  </g>
+</svg>

@@ -13,6 +13,8 @@
     <link rel="canonical" href="{{ site.url }}{{ canonical }}">
     {%- endif %}
     <meta name="theme-color" content="#ff6600">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/style.css?v={{ css_version }}">
 </head>
 <body>
@@ -32,6 +34,13 @@
         <a href="{{ s.url }}" rel="noopener noreferrer me">{{ s.name | lower }}</a> &middot;
         {%- endfor %}
         &copy; {{ year }} {{ site.title }}
+        {%- if themes %}
+        <div class="themes" data-theme-picker>theme:
+            {%- for t in themes %}
+            {{ " " }}{% if t.current %}<b>[{{ t.name }}]</b>{% else %}<a href="{{ t.url }}">{{ t.name }}</a>{% endif %}{% if not loop.last %} &middot;{% endif %}
+            {%- endfor %}
+        </div>
+        {%- endif %}
     </footer>
 </div>
 </body>

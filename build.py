@@ -236,7 +236,14 @@ def write(rel_path, text):
 THEME_OVERRIDE = None  # set by --theme
 
 # Every theme is built. The one picked in site.yml lives at /, each other one at
-# /themes/<name>/. A small picker (below) links to the same page in each theme.
+# /themes/<name>/.
+#
+# Theme picker: every template gets `themes`, a list of {name, url, current, default}
+# where `url` is the current page in that theme. A theme draws its own picker from it
+# and marks that element with a `data-theme-picker` attribute. A theme that doesn't
+# gets the generic picker below injected at the end of <body>, so adding a theme never
+# requires touching the others.
+THEME_LINK_MARK = "@theme-link@"  # keeps picker links out of the per-theme link rewriting
 LINK_ATTR_RE = re.compile(r'\b(href|src|data-back)="(/[^"]*)"')
 
 SWITCHER_CSS = """<style>
@@ -256,14 +263,24 @@ def theme_prefix(name, default):
     return "" if name == default else f"/themes/{name}"
 
 
-def switcher_html(current, themes, default, path):
-    """The bottom-left 'Theme' picker; links go to `path` in every theme."""
-    links = "".join(
-        f'<a href="{theme_prefix(t, default)}{path}"{" aria-current=page" if t == current else ""}>'
-        f'{t}{" (default)" if t == default else ""}</a>'
+def theme_links(current, themes, default, path):
+    """The `themes` list templates get: `path` in every theme."""
+    return [
+        {"name": t, "url": f"{THEME_LINK_MARK}{theme_prefix(t, default)}{path}",
+         "current": t == current, "default": t == default}
         for t in themes
+    ]
+
+
+def generic_switcher_html(links):
+    """Fallback bottom-left picker for themes that don't draw their own."""
+    items = "".join(
+        f'<a href="{t["url"]}"{" aria-current=page" if t["current"] else ""}>'
+        f'{t["name"]}{" (default)" if t["default"] else ""}</a>'
+        for t in links
     )
-    return f'{SWITCHER_CSS}<details class="_ts"><summary>Theme: {current}</summary><div>{links}</div></details>'
+    current = next(t["name"] for t in links if t["current"])
+    return f'{SWITCHER_CSS}<details class="_ts" data-theme-picker><summary>Theme: {current}</summary><div>{items}</div></details>'
 
 
 def build_theme(site, sections, name, themes, default):
@@ -298,13 +315,16 @@ def build_theme(site, sections, name, themes, default):
         "css_version": hashlib.md5(css.encode()).hexdigest()[:8],  # busts browser cache when CSS changes
         "active_url": None,  # menu link to underline
         "canonical": None,
+        "themes": [],  # filled per page, see theme_links(); empty when there's only one theme
     }
 
     def page(path, template, **ctx):
         """Render `template` as the page at site path `path` (e.g. "/blog/x/")."""
-        html_text = localize(env.get_template(template).render(**{**common, **ctx}))
-        if len(themes) > 1:
-            html_text = html_text.replace("</body>", switcher_html(name, themes, default, path) + "\n</body>", 1)
+        links = theme_links(name, themes, default, path) if len(themes) > 1 else []
+        html_text = localize(env.get_template(template).render(**{**common, **ctx, "themes": links}))
+        if links and "data-theme-picker" not in html_text:
+            html_text = html_text.replace("</body>", generic_switcher_html(links) + "\n</body>", 1)
+        html_text = html_text.replace(THEME_LINK_MARK, "")
         rel = "404.html" if path == "/404.html" else f"{path.strip('/')}/index.html".lstrip("/")
         write(f"{out_root}/{rel}".lstrip("/"), html_text)
 
