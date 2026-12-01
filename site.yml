@@ -2,32 +2,53 @@
 
 url: https://nikhilcad.github.io   # no trailing slash; used for sitemap + canonical links
 title: Nikhil Kadiyan               # browser tab title
-logo_text: Home                    # text at the top-left of every page, links to /
+logo_text: Nikhil Kadiyan           # text at the top-left of every page, links to /
 description: Nikhil Kadiyan - software engineer. Experience, projects and blog.
 date_format: "%B %-d, %Y"          # Python strftime, e.g. "April 4, 2024"
+theme: deepsea                     # folder in theme/ to build with: deepsea (game menu) or classic (old PaperMod look)
 
-# Home page (profile card)
+# Home page
 profile:
   title: Nikhil Kadiyan
   subtitle: "Hi there, I am Nikhil Kadiyan. Currently working as an MTS 3 in Thoughtspot, working on creating cross-region multi tenant services, SSO support, Google workspace and Salesforce plugins for the product."
   image: /images/self_portrait.jpeg  # square
-  image_size: 120
-  buttons:
+  image_size: 120                    # classic theme only
+  buttons:                           # classic theme only
     - name: My Resume
       url: /resume/
+  # The white box at the top-left of the home page.
+  status:
+    value: MTS 3
+    label: current role @ ThoughtSpot
+  # The big slanted menu on the home page. `hint` shows bottom-right when the item is selected.
+  commands:
+    - name: Experience
+      url: /experience/
+      hint: Where I've worked
+    - name: Projects
+      url: /projects/
+      hint: Things I've built
+    - name: Blog
+      url: /blog/
+      hint: Things I've written
+    - name: Resume
+      url: /resume/
+      hint: Grab the PDF
 
-# Icons under the profile. `icon` must be one of the SVGs in theme/icons.html.
+# Social links, shown as cards on the home page. `icon` must be one of the SVGs in theme/icons.html.
 social:
   - icon: github
+    name: GitHub
     url: https://github.com/nikhilcad
   - icon: linkedin
+    name: LinkedIn
     url: https://www.linkedin.com/in/nikhil-kadiyan-3a044b1a0
   - icon: codeforces
+    name: Codeforces
     url: https://codeforces.com/profile/akatsumanoka
   - icon: leetcode
+    name: LeetCode
     url: https://leetcode.com/thisidusedbysomeone/
-  - icon: cv
-    url: /resume/
 
 # Top navigation. A `section` is a folder under content/ and gets a list page at /<section>/;
 # a `url` is just a link.

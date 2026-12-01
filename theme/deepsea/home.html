@@ -1,0 +1,46 @@
+{#- The home page: status box + portrait on the left, the big slanted command menu in the
+    middle, social "party" cards on the right. Everything comes from `profile` and `social`
+    in site.yml. -#}
+{% extends "base.html" %}
+{% from "icons.html" import icon %}
+{% set p = site.profile %}
+{% block body_class %}home{% endblock %}
+{% block side_word %}Menu{% endblock %}
+{% block hint %}{{ p.commands[0].hint }}{% endblock %}
+{% block main %}
+<div class="home-grid">
+    <section class="who">
+        {%- if p.status %}
+        <div class="status-box">
+            <div class="status-value">{{ p.status.value }}</div>
+            <div class="status-label">{{ p.status.label }}</div>
+        </div>
+        {%- endif %}
+        <div class="portrait">
+            <img src="{{ p.image }}" alt="{{ p.title }}" width="608" height="608" draggable="false">
+        </div>
+        <h1 class="who-name">{{ p.title }}</h1>
+        <p class="who-about">{{ p.subtitle }}</p>
+    </section>
+
+    <nav class="commands" aria-label="Main menu">
+        <ul>
+            {%- for c in p.commands %}
+            <li style="--i: {{ loop.index0 }}">
+                <a href="{{ c.url }}" data-select data-hint="{{ c.hint }}"><span>{{ c.name }}</span></a>
+            </li>
+            {%- endfor %}
+        </ul>
+    </nav>
+
+    <aside class="party" aria-label="Elsewhere">
+        {%- for s in site.social %}
+        <a class="party-card" href="{{ s.url }}" target="_blank" rel="noopener noreferrer me" style="--i: {{ loop.index0 }}">
+            <span class="party-icon">{{ icon(s.icon) }}</span>
+            <span class="party-name">{{ s.name }}</span>
+            <span class="party-bars"><i></i><i></i></span>
+        </a>
+        {%- endfor %}
+    </aside>
+</div>
+{% endblock %}

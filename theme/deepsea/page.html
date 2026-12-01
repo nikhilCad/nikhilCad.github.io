@@ -1,0 +1,66 @@
+{#- A single markdown page, e.g. /projects/pyrager/. -#}
+{% extends "base.html" %}
+{% block title %}{{ page.title }} | {{ site.title }}{% endblock %}
+{% block description %}{{ page.description or page.summary or site.description }}{% endblock %}
+{% block body_class %}single{% endblock %}
+{% block side_word %}{{ section.name }}{% endblock %}
+{% block back_url %}/{{ section.slug }}/{% endblock %}
+{% block hint %}Reading{% endblock %}
+{% block main %}
+<article class="post-single">
+    <header class="post-header">
+        <div class="breadcrumbs"><a href="/">Home</a><span class="sep">/</span><a href="/{{ section.slug }}/">{{ section.name }}</a></div>
+        <h1 class="post-title">{{ page.title }}</h1>
+        {%- if page.description %}
+        <div class="post-description">{{ page.description }}</div>
+        {%- endif %}
+        {%- if page.meta %}
+        <div class="post-meta"><span>{{ page.meta }}</span></div>
+        {%- endif %}
+    </header>
+
+    {%- if page.cover %}
+    <figure class="entry-cover">
+        <img loading="eager" src="{{ page.cover }}" alt="{{ page.cover_alt }}">
+        {%- if page.cover_caption %}<figcaption>{{ page.cover_caption }}</figcaption>{% endif %}
+    </figure>
+    {%- endif %}
+
+    <div class="panel">
+        {%- if page.toc %}
+        <details class="toc">
+            <summary accesskey="c" title="(Alt + C)">Contents</summary>
+            <div class="inner">{{ page.toc | safe }}</div>
+        </details>
+        {%- endif %}
+
+        <div class="post-content">
+            {{ page.html | safe }}
+        </div>
+    </div>
+
+    <footer class="post-footer">
+        {%- if page.tags %}
+        <ul class="post-tags">
+            {%- for tag in page.tags %}
+            <li>{{ tag }}</li>
+            {%- endfor %}
+        </ul>
+        {%- endif %}
+        {%- if page.prev or page.next %}
+        <nav class="paginav">
+            {%- if page.prev %}
+            <a class="prev" href="{{ page.prev.url }}" data-select data-hint="{{ page.prev.title }}">
+                <span class="title">« Prev</span><span class="name">{{ page.prev.title }}</span>
+            </a>
+            {%- endif %}
+            {%- if page.next %}
+            <a class="next" href="{{ page.next.url }}" data-select data-hint="{{ page.next.title }}">
+                <span class="title">Next »</span><span class="name">{{ page.next.title }}</span>
+            </a>
+            {%- endif %}
+        </nav>
+        {%- endif %}
+    </footer>
+</article>
+{% endblock %}

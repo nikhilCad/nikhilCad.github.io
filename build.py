@@ -8,7 +8,8 @@ Inputs (all hand-edited or written by Notes' resume build):
     site.yml     site settings: name, profile, social links, menu, redirects
     content/     one folder per section; each .md file becomes /<section>/<file-name>/
     files/       copied into the site as-is (images, resume PDF, ...)
-    theme/       Jinja2 HTML templates + style.css
+    theme/<name>/  one folder per theme (Jinja2 templates + style.css);
+                   `theme:` in site.yml picks the live one
 
 Output (generated, gitignored, deleted and recreated on every build):
     dist/
@@ -41,7 +42,7 @@ from pygments.util import ClassNotFound
 ROOT = Path(__file__).resolve().parent
 CONTENT = ROOT / "content"
 FILES = ROOT / "files"
-THEME = ROOT / "theme"
+THEMES = ROOT / "theme"
 DIST = ROOT / "dist"
 
 SUMMARY_WORDS = 70  # auto-summary length when a page has no `summary:`
@@ -54,7 +55,7 @@ TOC_MAX_LEVEL = 3  # headings h1..h3 go in the table of contents
 
 def highlight_code(code, lang, _attrs):
     """Syntax-highlight fenced code blocks with Pygments. Its CSS class names
-    are the same ones Hugo's Chroma uses, so theme/style.css styles both."""
+    are the same ones Hugo's Chroma uses, so a theme's style.css styles both."""
     if not lang:
         return ""  # markdown-it's default <pre><code>
     try:
@@ -233,16 +234,20 @@ def write(rel_path, text):
 def build():
     started = time.time()
     site = yaml.safe_load((ROOT / "site.yml").read_text(encoding="utf-8"))
+    theme = THEMES / site["theme"]
+    if not (theme / "base.html").is_file():
+        available = ", ".join(sorted(d.name for d in THEMES.iterdir() if d.is_dir()))
+        sys.exit(f"error: theme {site['theme']!r} not found in theme/ (available: {available})")
     sections = load_sections(site)
 
     env = jinja2.Environment(
-        loader=jinja2.FileSystemLoader(THEME),
+        loader=jinja2.FileSystemLoader(theme),
         autoescape=True,
         undefined=jinja2.StrictUndefined,  # typo in a template -> build error, not a blank
         trim_blocks=True,
         lstrip_blocks=True,
     )
-    css = (THEME / "style.css").read_text(encoding="utf-8")
+    css = (theme / "style.css").read_text(encoding="utf-8")
     common = {
         "site": site,
         "year": datetime.date.today().year,
@@ -286,7 +291,7 @@ def build():
     write(".nojekyll", "")  # tell GitHub Pages not to run Jekyll on the output
 
     n_pages = sum(len(s["pages"]) for s in sections)
-    print(f"built {n_pages} pages -> {DIST.relative_to(ROOT)}/ in {time.time() - started:.2f}s")
+    print(f"built {n_pages} pages ({site['theme']} theme) -> {DIST.relative_to(ROOT)}/ in {time.time() - started:.2f}s")
 
 
 # --------------------------------------------------------------------------
@@ -294,7 +299,7 @@ def build():
 # --------------------------------------------------------------------------
 
 def snapshot():
-    watched = [ROOT / "site.yml", *(p for d in (CONTENT, FILES, THEME) for p in d.rglob("*") if p.is_file())]
+    watched = [ROOT / "site.yml", *(p for d in (CONTENT, FILES, THEMES) for p in d.rglob("*") if p.is_file())]
     return {p: p.stat().st_mtime for p in watched}
 
 

@@ -1,0 +1,131 @@
+{#- Shared page shell: <head>, background layers, header/nav, hint bar, keyboard controls.
+    Every other template extends this. Blocks a page can fill:
+      title, description  - <title> and meta description
+      side_word           - the giant vertical word down the left edge
+      back_url            - where Esc goes (empty = nowhere)
+      hint                - default text in the bottom-right hint bar
+      main                - the page itself -#}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{{ site.title }}{% endblock %}</title>
+    <meta name="description" content="{% block description %}{{ site.description }}{% endblock %}">
+    <meta name="author" content="{{ site.title }}">
+    {%- if canonical %}
+    <link rel="canonical" href="{{ site.url }}{{ canonical }}">
+    {%- endif %}
+    <meta name="theme-color" content="#0b2bbf">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,700;1,800;1,900&family=Barlow:ital,wght@0,400;0,600;1,400&display=swap">
+    <link rel="stylesheet" href="/style.css?v={{ css_version }}">
+</head>
+
+<body class="{% block body_class %}{% endblock %}" data-back="{% block back_url %}{% endblock %}">
+
+{#- Decorative background: light shafts, caustics and drifting shards. Pure CSS. #}
+<div class="bg" aria-hidden="true">
+    <div class="bg-rays"></div>
+    <div class="bg-caustics"></div>
+    <i class="shard s1"></i><i class="shard s2"></i><i class="shard s3"></i>
+    <i class="shard s4"></i><i class="shard s5"></i><i class="shard s6"></i>
+</div>
+<div class="side-word" aria-hidden="true">{% block side_word %}{% endblock %}</div>
+
+<header class="header" id="top">
+    <nav class="nav">
+        <a class="logo" href="/" accesskey="h" title="{{ site.logo_text }} (Alt + H)">{{ site.logo_text }}</a>
+        <ul class="menu">
+            {%- for item in site.menu %}
+            {%- set href = item.url if item.url is defined else "/" ~ item.section ~ "/" %}
+            <li><a href="{{ href }}"{% if active_url == href %} class="active" aria-current="page"{% endif %}><span>{{ item.name }}</span></a></li>
+            {%- endfor %}
+        </ul>
+    </nav>
+</header>
+
+<main class="main">
+{% block main %}{% endblock %}
+</main>
+
+<footer class="footer">
+    <span>&copy; {{ year }} {{ site.title }}</span>
+</footer>
+
+{#- Bottom-right: what the selected item does + the keys. Updated by the script below. #}
+<div class="hint-bar" aria-hidden="true">
+    <div class="hint-text" id="hint-text">{% block hint %}{% endblock %}</div>
+    <div class="hint-label">Command</div>
+    <div class="hint-keys">
+        <span><kbd>↑↓</kbd>Select</span>
+        <span><kbd>↵</kbd>Confirm</span>
+        <span><kbd>Esc</kbd>Back</span>
+    </div>
+</div>
+
+<a href="#top" aria-label="go to top" title="Go to Top (Alt + G)" class="top-link" id="top-link" accesskey="g">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 6" fill="currentColor"><path d="M12 6H0l6-6z" /></svg>
+</a>
+
+<script>
+(() => {
+    // ---- Keyboard menu: any element with [data-select] is a selectable item.
+    const items = [...document.querySelectorAll('[data-select]')];
+    const hint = document.getElementById('hint-text');
+    const defaultHint = hint.textContent;
+    let current = -1;
+
+    function select(i, { focus = true, scroll = true } = {}) {
+        if (!items.length) return;
+        current = (i + items.length) % items.length;
+        items.forEach((el, n) => el.classList.toggle('is-selected', n === current));
+        const el = items[current];
+        hint.textContent = el.dataset.hint || defaultHint;
+        if (focus) el.focus({ preventScroll: true });
+        if (scroll) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+
+    items.forEach((el, n) => {
+        el.addEventListener('mouseenter', () => select(n, { focus: false, scroll: false }));
+        el.addEventListener('focus', () => { if (current !== n) select(n, { focus: false }); });
+    });
+    // The home menu starts with its first item selected, like a game menu.
+    if (document.body.classList.contains('home')) select(0, { focus: false, scroll: false });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
+        if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+        if (items.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+            e.preventDefault();
+            select(current === -1 ? 0 : current + (e.key === 'ArrowDown' ? 1 : -1));
+        } else if (e.key === 'Enter' && current !== -1 && document.activeElement !== items[current]) {
+            items[current].click();
+        } else if (e.key === 'Escape' && document.body.dataset.back) {
+            location.href = document.body.dataset.back;
+        }
+    });
+
+    // ---- Smooth-scroll for in-page links (TOC, back-to-top).
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function (e) {
+            const id = decodeURIComponent(this.getAttribute('href').slice(1));
+            const target = document.getElementById(id);
+            if (!target) return;
+            e.preventDefault();
+            const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+            target.scrollIntoView(smooth ? { behavior: 'smooth' } : undefined);
+            history.replaceState(null, '', id === 'top' ? location.pathname : '#' + id);
+        });
+    });
+
+    // ---- Back-to-top button appears after scrolling down.
+    const topLink = document.getElementById('top-link');
+    addEventListener('scroll', () => {
+        topLink.classList.toggle('visible', scrollY > 800);
+    }, { passive: true });
+})();
+</script>
+</body>
+</html>
