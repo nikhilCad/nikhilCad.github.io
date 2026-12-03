@@ -11,3 +11,8 @@
 ## Favicon
 - `files/favicon.svg` is the source, shared by every theme. After editing it, regenerate the `.ico`:
   `magick -background none -density 600 files/favicon.svg -define icon:auto-resize=48,32,16 files/favicon.ico`
+
+## npm
+- Every npm project (`demos/*/`) uses the public registry only: keep an `.npmrc` with `registry=https://registry.npmjs.org/` and `save-exact=true`. Never commit a lockfile with `resolved` URLs from a private mirror (e.g. corp JFrog); CI can't reach it.
+- Pin exact versions in `package.json` (no `^`/`~`) and commit `package-lock.json` so every package is locked to its sha512 `integrity` hash; install with `npm ci`, not `npm install`, to block supply-chain swaps.
+- After any dependency change: `grep -c jfrog package-lock.json` must be 0 and `npm audit` must be clean.
