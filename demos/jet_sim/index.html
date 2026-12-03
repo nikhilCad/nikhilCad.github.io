@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Stormwall</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <canvas id="gl"></canvas>
+  <canvas id="hud"></canvas>
+
+  <div id="title" class="overlay">
+    <div class="panel">
+      <div class="kicker">OPERATION</div>
+      <h1>STORMWALL</h1>
+      <div class="brief">
+        Enemy fighters are hiding inside a storm front over the Halden range.
+        Fly into the cloud deck, find them, and destroy every hostile.
+        Expect a bomber strike on Halden Air Base. Stop it.
+      </div>
+      <table class="controls">
+        <tr><td>Pitch / Roll</td><td>Arrow keys</td><td>Left stick</td></tr>
+        <tr><td>Yaw</td><td>A / D</td><td>LB / RB</td></tr>
+        <tr><td>Throttle / Brake</td><td>W / S</td><td>RT / LT</td></tr>
+        <tr><td>Missile</td><td>Space</td><td>A</td></tr>
+        <tr><td>Gun</td><td>Shift (hold)</td><td>X</td></tr>
+        <tr><td>Switch target</td><td>Q</td><td>Y</td></tr>
+        <tr><td>Look at target</td><td>E (hold)</td><td>B (hold)</td></tr>
+        <tr><td>Invert pitch / Mute / Pause</td><td>I / M / P</td><td>Start</td></tr>
+      </table>
+      <div id="loading" class="loading">GENERATING WEATHER…</div>
+      <div id="startPrompt" class="start hidden">PRESS ENTER TO SORTIE</div>
+    </div>
+  </div>
+
+  <div id="pause" class="overlay hidden">
+    <div class="panel small"><h2>PAUSED</h2><div class="start">P TO RESUME</div></div>
+  </div>
+
+  <div id="result" class="overlay hidden">
+    <div class="panel small">
+      <h2 id="resultTitle">MISSION ACCOMPLISHED</h2>
+      <div id="resultStats" class="stats"></div>
+      <div class="start">PRESS R TO RETRY</div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

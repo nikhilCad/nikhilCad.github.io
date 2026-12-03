@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ray tracer (C++ → WebAssembly)</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #07090f; color: #c9d2e3; font: 14px/1.4 system-ui, sans-serif; }
+    body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 10px; box-sizing: border-box; }
+    canvas { max-width: 100%; max-height: calc(100% - 48px); aspect-ratio: 16 / 9; background: #000; border-radius: 4px; }
+    .bar { display: flex; gap: 14px; align-items: center; font-variant-numeric: tabular-nums; }
+    button { font: inherit; color: inherit; background: #1a2238; border: 1px solid #34406a; border-radius: 4px; padding: 4px 12px; cursor: pointer; }
+    button:hover { background: #24305a; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="640" height="360"></canvas>
+  <div class="bar">
+    <span id="status">loading…</span>
+    <button id="pause">Pause</button>
+    <button id="reseed">New scene</button>
+  </div>
+  <script type="module">
+    import createModule from './rt.js';
+
+    const W = 640, H = 360, TARGET = 256, BUDGET_MS = 14;
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const image = ctx.createImageData(W, H);
+    const status = document.getElementById('status');
+    const pauseBtn = document.getElementById('pause');
+    const rt = await createModule();
+    let seed = 1, paused = false, started = 0;
+
+    function reset() {
+      rt._rt_init(W, H, seed);
+      started = performance.now();
+    }
+
+    function frame() {
+      const samples = rt._rt_samples();
+      if (!paused && samples < TARGET) {
+        const end = performance.now() + BUDGET_MS;
+        while (performance.now() < end) rt._rt_step(4);
+        image.data.set(rt.HEAPU8.subarray(rt._rt_pixels(), rt._rt_pixels() + W * H * 4));
+        ctx.putImageData(image, 0, 0);
+      }
+      const secs = ((performance.now() - started) / 1000).toFixed(1);
+      status.textContent = samples >= TARGET
+        ? `done: ${TARGET} samples/pixel in ${secs}s`
+        : `${paused ? 'paused' : 'rendering'}: ${samples}/${TARGET} samples/pixel`;
+      requestAnimationFrame(frame);
+    }
+
+    pauseBtn.onclick = () => { paused = !paused; pauseBtn.textContent = paused ? 'Resume' : 'Pause'; };
+    document.getElementById('reseed').onclick = () => { seed++; reset(); };
+    reset();
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

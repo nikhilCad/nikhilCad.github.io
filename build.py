@@ -9,6 +9,9 @@ Inputs (all hand-edited or written by Notes' resume build):
     site.yml     site settings: name, profile, social links, menu, redirects
     content/     one folder per section; each .md file becomes /<section>/<file-name>/
     files/       copied into the site as-is (images, resume PDF, ...)
+    demos/<name>/  source of a runnable project demo. A page whose frontmatter has a
+                   `demo:` block gets it built (cached in .demo-cache/), served at
+                   /demos/<name>/, and embedded with its source code above the page body
     theme/<name>/  one folder per theme (Jinja2 templates + style.css). Every theme is
                    built: the one named by `theme:` in site.yml at /, the rest at
                    /themes/<name>/, with a picker on each page to switch between them
@@ -23,8 +26,10 @@ import functools
 import hashlib
 import html
 import http.server
+import os
 import re
 import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -38,7 +43,7 @@ from mdit_py_plugins.footnote import footnote_plugin
 from mdit_py_plugins.tasklists import tasklists_plugin
 from pygments import highlight as pygments_highlight
 from pygments.formatters import HtmlFormatter
-from pygments.lexers import get_lexer_by_name
+from pygments.lexers import get_lexer_by_name, get_lexer_for_filename
 from pygments.util import ClassNotFound
 
 ROOT = Path(__file__).resolve().parent
@@ -46,6 +51,9 @@ CONTENT = ROOT / "content"
 FILES = ROOT / "files"
 THEMES = ROOT / "theme"
 DIST = ROOT / "dist"
+DEMOS = ROOT / "demos"
+DEMO_CACHE = ROOT / ".demo-cache"
+DEMO_URL = "/demos/"
 
 SUMMARY_WORDS = 70  # auto-summary length when a page has no `summary:`
 TOC_MAX_LEVEL = 3  # headings h1..h3 go in the table of contents
@@ -196,6 +204,7 @@ def read_page(path, section, site):
         "html": body_html,
         "url": f"/{section}/{slug}/",
         "source": path,
+        "demo": fm.get("demo"),
     }
 
 
@@ -221,6 +230,129 @@ def load_sections(site):
             page["next"] = pages[i + 1] if i + 1 < len(pages) else None
         sections.append({"slug": slug, "name": item["name"], "pages": pages})
     return sections
+
+
+# --------------------------------------------------------------------------
+# Demos
+# --------------------------------------------------------------------------
+
+DEMO_CSS = """<style>
+.demo{margin:0 0 2em}
+.demo iframe{display:block;width:100%;aspect-ratio:16/9;border:1px solid rgba(128,128,128,.35);border-radius:6px;background:#000}
+.demo .demo-open{display:inline-block;margin:.4em 0 1em;font-size:.9em}
+.demo .demo-src{display:grid;grid-template-columns:minmax(140px,190px) 1fr;border:1px solid rgba(128,128,128,.35);border-radius:6px;overflow:hidden}
+.demo .demo-files{margin:0;padding:.4em 0;list-style:none;border-right:1px solid rgba(128,128,128,.35);overflow:auto;max-height:520px}
+.demo .demo-files li{margin:0}
+.demo .demo-files button{all:unset;box-sizing:border-box;display:block;width:100%;padding:.25em .8em;cursor:pointer;font:.85em/1.5 ui-monospace,Menlo,Consolas,monospace;opacity:.75;overflow-wrap:anywhere}
+.demo .demo-files button:hover,.demo .demo-files button[aria-selected=true]{opacity:1;background:rgba(128,128,128,.18)}
+.demo .demo-code{min-width:0}
+.demo .demo-code .highlight{margin:0}
+.demo .demo-code pre{margin:0;max-height:520px;overflow:auto;border-radius:0}
+@media (max-width:700px){.demo .demo-src{grid-template-columns:1fr}.demo .demo-files{border-right:0;max-height:160px}}
+</style>"""
+
+DEMO_JS = """<script>
+document.querySelectorAll('.demo-src').forEach(function (box) {
+  var tabs = box.querySelectorAll('.demo-files button');
+  var files = box.querySelectorAll('.demo-code > div');
+  tabs.forEach(function (tab, i) {
+    tab.addEventListener('click', function () {
+      tabs.forEach(function (t, j) { t.setAttribute('aria-selected', String(i === j)); files[j].hidden = i !== j; });
+    });
+  });
+});
+</script>"""
+
+
+def demo_inputs(folder):
+    """Every file the demo build reads; node_modules is install output, not input."""
+    found = []
+    for dirpath, dirnames, filenames in os.walk(folder):
+        dirnames[:] = [d for d in dirnames if d != "node_modules"]
+        found += [Path(dirpath) / f for f in filenames if f != ".DS_Store"]
+    return sorted(found)
+
+
+def build_demo(name, command):
+    """Run the demo's build command into .demo-cache/<name>/out/ and return that folder.
+    Skipped when the sources and command are unchanged since the last good build.
+    On CI a failed build stops the site build; locally it warns and keeps the
+    last good build (or none), so a missing emcc/npm doesn't block writing posts."""
+    folder = DEMOS / name
+    cache = DEMO_CACHE / name
+    out = cache / "out"
+    digest = hashlib.sha256(command.encode())
+    for f in demo_inputs(folder):
+        digest.update(str(f.relative_to(folder)).encode() + b"\0" + f.read_bytes())
+    digest = digest.hexdigest()
+    stamp = cache / "hash"
+    if out.is_dir() and stamp.is_file() and stamp.read_text() == digest:
+        return out
+
+    tmp = cache / "tmp"
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    print(f"building demo {name}...")
+    cmd = command.format(out=str(tmp), base=f"{DEMO_URL}{name}/")
+    result = subprocess.run(cmd, shell=True, cwd=folder, capture_output=True, text=True)
+    if result.returncode != 0 or not (tmp / "index.html").is_file():
+        log = (result.stdout + result.stderr).strip()[-3000:]
+        msg = f"demo {name}: build failed ({cmd})\n{log or 'no index.html produced'}"
+        if os.environ.get("CI"):
+            sys.exit(f"error: {msg}")
+        print(f"warning: {msg}", file=sys.stderr)
+        return out if out.is_dir() else None
+    shutil.rmtree(out, ignore_errors=True)
+    tmp.rename(out)
+    stamp.write_text(digest)
+    return out
+
+
+def demo_source_html(folder, patterns):
+    files = []
+    for pattern in patterns:
+        files += [p for p in sorted(folder.glob(pattern)) if p.is_file() and p not in files]
+    if not files:
+        return ""
+    tabs, panes = [], []
+    for i, f in enumerate(files):
+        rel = html.escape(str(f.relative_to(folder)))
+        code = f.read_text(encoding="utf-8")
+        try:
+            lexer = get_lexer_for_filename(f.name, code)
+            body = pygments_highlight(code, lexer, HtmlFormatter(nowrap=True))
+        except ClassNotFound:
+            body = html.escape(code)
+        tabs.append(f'<li><button type="button" aria-selected="{str(i == 0).lower()}">{rel}</button></li>')
+        panes.append(f'<div{"" if i == 0 else " hidden"}><div class="highlight"><pre tabindex="0" class="chroma">'
+                     f'<code>{body}</code></pre></div></div>')
+    return (f'<div class="demo-src"><ul class="demo-files">{"".join(tabs)}</ul>'
+            f'<div class="demo-code">{"".join(panes)}</div></div>')
+
+
+def build_demos(sections):
+    """Build each page's demo into dist/demos/<name>/ and put the demo plus its
+    source viewer above the page body. Lives here, not in a theme, so every theme shows it."""
+    for section in sections:
+        for page in section["pages"]:
+            demo = page["demo"]
+            if not demo:
+                continue
+            name = demo["dir"]
+            folder = DEMOS / name
+            if not folder.is_dir():
+                sys.exit(f"error: {page['source'].relative_to(ROOT)}: demo folder demos/{name} not found")
+            out = build_demo(name, demo["build"])
+            url = f"{DEMO_URL}{name}/"
+            if out:
+                shutil.copytree(out, DIST / url.strip("/"))
+                player = (f'<iframe src="{url}" title="{html.escape(page["title"])}" loading="lazy" '
+                          f'allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>'
+                          f'<a class="demo-open" href="{url}" target="_blank" rel="noopener">Open full screen ↗</a>')
+            else:
+                player = "<p><em>Demo not built on this machine. See the build warning.</em></p>"
+            source = demo_source_html(folder, demo.get("source") or [])
+            page["html"] = f'{DEMO_CSS}<div class="demo">{player}{source}</div>{DEMO_JS}\n' + page["html"]
 
 
 # --------------------------------------------------------------------------
@@ -295,7 +427,8 @@ def build_theme(site, sections, name, themes, default):
         def fix(m):
             attr, url = m.groups()
             path = url.split("?")[0].split("#")[0]
-            if url.startswith("//") or (FILES / path.lstrip("/")).is_file() or path in redirect_paths:
+            if (url.startswith("//") or (FILES / path.lstrip("/")).is_file() or path in redirect_paths
+                    or path.startswith(DEMO_URL)):
                 return m.group(0)
             return f'{attr}="{prefix}{url}"'
         return LINK_ATTR_RE.sub(fix, html_text) if prefix else html_text
@@ -355,6 +488,7 @@ def build():
     if DIST.exists():
         shutil.rmtree(DIST)
     shutil.copytree(FILES, DIST)  # files/ first, so generated pages win on any clash
+    build_demos(sections)
 
     for name in themes:
         env, common = build_theme(site, sections, name, themes, default)
@@ -384,7 +518,8 @@ def build():
 # --------------------------------------------------------------------------
 
 def snapshot():
-    watched = [ROOT / "site.yml", *(p for d in (CONTENT, FILES, THEMES) for p in d.rglob("*") if p.is_file())]
+    watched = [ROOT / "site.yml", *(p for d in (CONTENT, FILES, THEMES) for p in d.rglob("*") if p.is_file()),
+               *demo_inputs(DEMOS)]
     return {p: p.stat().st_mtime for p in watched}
 
 
@@ -396,7 +531,7 @@ def serve(port):
     handler = functools.partial(QuietHandler, directory=str(DIST))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    print(f"serving http://localhost:{port}/  (rebuilds when content/, files/, theme/ or site.yml change;"
+    print(f"serving http://localhost:{port}/  (rebuilds when content/, files/, theme/, demos/ or site.yml change;"
           " restart after editing build.py. Ctrl-C to stop)")
     last = snapshot()
     try:
