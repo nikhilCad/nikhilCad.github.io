@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Cave Gunner art viewer</title>
+    <style>
+      body { margin: 0; padding: 24px; background: #1c2832; color: #dbe8ec; font: 14px system-ui; }
+      h2 { font-weight: 500; margin: 28px 0 10px; }
+      section { display: flex; flex-wrap: wrap; gap: 14px; }
+      figure { margin: 0; padding: 10px; background: #26343f; border-radius: 8px; }
+      figcaption { margin-top: 6px; opacity: 0.75; }
+      img { max-width: 420px; display: block; }
+    </style>
+  </head>
+  <body>
+    <label>Speed <input id="speed" type="range" min="0" max="2" step="0.05" value="1" /></label>
+    <h2>Animations</h2>
+    <section id="anims"></section>
+    <h2>Sheets</h2>
+    <section id="sheets"></section>
+    <script type="module" src="/tools/art/viewer.ts"></script>
+  </body>
+</html>

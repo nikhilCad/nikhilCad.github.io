@@ -1,0 +1,2 @@
+Textures from Poly Haven (https://polyhaven.com), licence CC0.
+cliff: marble_cliff_05, crag: aerial_rocks_04, meadow: rocky_terrain_02, snow: snow_field_aerial

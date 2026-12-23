@@ -11,7 +11,9 @@ Inputs (all hand-edited or written by Notes' resume build):
     files/       copied into the site as-is (images, resume PDF, ...)
     demos/<name>/  source of a runnable project demo. A page whose frontmatter has a
                    `demo:` block gets it built (cached in .demo-cache/), served at
-                   /demos/<name>/, and embedded with its source code above the page body
+                   /demos/<name>/, and embedded with its source code above the page body.
+                   `play: <label>` in the block shows a button with that label and
+                   loads the demo only when it is clicked (for large downloads)
     theme/<name>/  one folder per theme (Jinja2 templates + style.css). Every theme is
                    built: the one named by `theme:` in site.yml at /, the rest at
                    /themes/<name>/, with a picker on each page to switch between them
@@ -239,6 +241,9 @@ def load_sections(site):
 DEMO_CSS = """<style>
 .demo{margin:0 0 2em}
 .demo iframe{display:block;width:100%;aspect-ratio:16/9;border:1px solid rgba(128,128,128,.35);border-radius:6px;background:#000}
+.demo .demo-play{all:unset;box-sizing:border-box;display:grid;place-items:center;width:100%;aspect-ratio:16/9;border:1px solid rgba(128,128,128,.35);border-radius:6px;background:#0b0f14;color:#dfe7ea;font-size:1.25em;cursor:pointer}
+.demo .demo-play:hover{background:#18212a}
+.demo .demo-play:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .demo .demo-open{display:inline-block;margin:.4em 0 1em;font-size:.9em}
 .demo .demo-src{display:grid;grid-template-columns:minmax(140px,190px) 1fr;border:1px solid rgba(128,128,128,.35);border-radius:6px;overflow:hidden}
 .demo .demo-files{margin:0;padding:.4em 0;list-style:none;border-right:1px solid rgba(128,128,128,.35);overflow:auto;max-height:520px}
@@ -252,6 +257,13 @@ DEMO_CSS = """<style>
 </style>"""
 
 DEMO_JS = """<script>
+document.querySelectorAll('.demo-play').forEach(function (button) {
+  button.addEventListener('click', function () {
+    var frame = button.nextElementSibling.content.firstElementChild.cloneNode(true);
+    button.replaceWith(frame);
+    frame.focus();
+  });
+});
 document.querySelectorAll('.demo-src').forEach(function (box) {
   var tabs = box.querySelectorAll('.demo-files button');
   var files = box.querySelectorAll('.demo-code > div');
@@ -346,9 +358,12 @@ def build_demos(sections):
             url = f"{DEMO_URL}{name}/"
             if out:
                 shutil.copytree(out, DIST / url.strip("/"))
-                player = (f'<iframe src="{url}" title="{html.escape(page["title"])}" loading="lazy" '
-                          f'allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>'
-                          f'<a class="demo-open" href="{url}" target="_blank" rel="noopener">Open full screen ↗</a>')
+                frame = (f'<iframe src="{url}" title="{html.escape(page["title"])}" loading="lazy" '
+                         f'allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>')
+                if demo.get("play"):
+                    frame = (f'<button type="button" class="demo-play">▶ {html.escape(demo["play"])}</button>'
+                             f'<template>{frame}</template>')
+                player = (f'{frame}<a class="demo-open" href="{url}" target="_blank" rel="noopener">Open full screen ↗</a>')
             else:
                 player = "<p><em>Demo not built on this machine. See the build warning.</em></p>"
             source = demo_source_html(folder, demo.get("source") or [])

@@ -1,0 +1,6 @@
+Source: Federal Office of Topography swisstopo (swissALTI3D, SWISSIMAGE), open government data.
+https://www.swisstopo.admin.ch/en/terms-and-conditions
+Area: LV95 E 2623000-2651000, N 1148000-1176000 (Interlaken, Lauterbrunnen, Eiger, Jungfrau).
+Rebuild: make a folder named geo, then run the scripts in tools/terrain in order from its parent folder. Scripts 3 and 5 take the output folder (public/terrain) as their argument.
+Buildings, cable cars, waterfalls, roads: © OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright (script 6)
+Changes: resampled, blended at the edges so it repeats, and corrected for the sunlight in the photos.
